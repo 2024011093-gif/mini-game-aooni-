@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=none">
+    <title>【探索ホラー】旧校舎からの脱出 - 限界速度版</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=New+Tegumin&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'DotGothic16', 'New Tegumin', sans-serif;
+            background-color: #08080c;
+            color: #f3f4f6;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+            touch-action: none;
+        }
+        /* レトロ走査線エフェクト */
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.35) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 40;
+        }
+        canvas {
+            image-rendering: pixelated;
+            background-color: #050508;
+            touch-action: none;
+        }
+        .retro-panel {
+            border: 4px double #ef4444;
+            background-color: #09090e;
+        }
+        .glow-red {
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex flex-col justify-between items-center relative p-2 md:p-4">
+
+    <!-- 走査線レイヤー -->
+    <div class="scanlines"></div>
+
+    <!-- ==================== 1. タイトル・スタート画面 ==================== -->
+    <div id="startScreen" class="fixed inset-0 bg-black z-50 flex flex-col items-center justify-center p-4">
+        <div class="max-w-md w-full text-center space-y-8 p-8 border-4 border-double border-red-950 bg-neutral-950 rounded-2xl shadow-2xl">
+            <div class="space-y-2">
+                <span class="text-red-600 text-xs font-bold tracking-widest block uppercase animate-pulse">Classic Retro Escape</span>
+                <h1 class="text-3xl md:text-4xl font-extrabold text-red-600 tracking-wider font-[New+Tegumin]">旧校舎からの脱出</h1>
+                <p class="text-xs text-gray-500">〜 不定期に忍び寄る青い影、知恵を振り絞り脱出せよ 〜</p>
+            </div>
+
+            <!-- 操作・ゲーム方法説明 -->
+            <div class="text-left text-xs bg-neutral-900/90 p-4 rounded-xl border border-red-950/60 space-y-2 text-gray-400 font-mono leading-relaxed">
+                <p class="font-bold text-red-500 text-center mb-1">【操作方法】</p>
+                <p>・<span class="text-white font-bold">PC</span>: <span class="bg-neutral-800 px-1 rounded text-amber-400">[W][A][S][D]</span> / <span class="bg-neutral-800 px-1 rounded text-amber-400">[矢印キー]</span> で移動、<span class="bg-neutral-800 px-1 rounded text-amber-400">[Space]</span> で調べる</p>
+                <p>・<span class="text-white font-bold">スマホ/iPad</span>: <span class="text-red-500 font-bold font-mono">左下の丸いスティックをスライド</span>して360度ぐるぐる移動 / <span class="bg-neutral-800 px-1 rounded text-amber-400">[しらべる]</span> ボタンをタップ</p>
+                <p class="font-bold text-red-500 text-center mt-3 mb-1">【サバイバル・脱出の手引き】</p>
+                <p>・今回は鬼の速度が劇的に高速化！ステージ2のラスト調合後は、なんと<span class="text-red-500 font-bold">かんたより速い速度</span>で追跡してきます！</p>
+                <p>・障害物や壁の角を「ぬるっ」と滑るスライディング移動とロッカーをフル活用して鬼をまきましょう！</p>
+            </div>
+
+            <div class="space-y-3">
+                <button onclick="startGame(true)" class="w-full bg-red-900 hover:bg-red-800 text-white font-bold py-3.5 px-6 rounded-full shadow-lg transform hover:scale-105 transition duration-150 text-md tracking-widest border border-red-700 active:scale-95 glow-red">
+                    脱出を開始する 🔊
+                </button>
+                <button onclick="startGame(false)" class="w-full bg-neutral-900 hover:bg-neutral-800 text-gray-300 font-bold py-2 px-6 rounded-full text-xs">
+                    ミュート(音なし)で開始 🔇
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. オープニングストーリー画面 ==================== -->
+    <div id="storyScreen" class="fixed inset-0 bg-black z-50 flex flex-col items-center justify-center p-4" style="display: none;">
+        <div class="max-w-xl w-full border-4 border-double border-neutral-700 bg-neutral-950 rounded-2xl p-6 shadow-2xl flex flex-col justify-between min-h-[320px]">
+            <!-- キャラクター簡易顔アイコン -->
+            <div class="flex justify-center items-center gap-4 py-4" id="storyVisual">
+                <!-- かんた -->
+                <div class="flex flex-col items-center" id="char-yuma">
+                    <div class="w-12 h-12 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center text-white text-lg">👦</div>
+                    <span class="text-[10px] text-gray-400 mt-1">かんた</span>
+                </div>
+                <!-- たくみ -->
+                <div class="flex flex-col items-center" id="char-takumi">
+                    <div class="w-12 h-12 rounded-full bg-yellow-600 border-2 border-white flex items-center justify-center text-white text-lg">👱</div>
+                    <span class="text-[10px] text-gray-400 mt-1">たくみ</span>
+                </div>
+                <!-- ゆうか -->
+                <div class="flex flex-col items-center" id="char-yuka">
+                    <div class="w-12 h-12 rounded-full bg-pink-500 border-2 border-white flex items-center justify-center text-white text-lg">👧</div>
+                    <span class="text-[10px] text-gray-400 mt-1">ゆうか</span>
+                </div>
+                <!-- けんいち -->
+                <div class="flex flex-col items-center" id="char-kenichi">
+                    <div class="w-12 h-12 rounded-full bg-green-600 border-2 border-white flex items-center justify-center text-white text-lg">👨</div>
+                    <span class="text-[10px] text-gray-400 mt-1">けんいち</span>
+                </div>
+            </div>
+
+            <!-- メッセージ表示エリア -->
+            <div class="bg-black/80 border border-neutral-800 p-4 rounded-xl flex-grow flex items-center justify-start min-h-[120px]">
+                <p id="storyText" class="text-sm font-mono text-gray-200 leading-relaxed text-left"></p>
+            </div>
+
+            <div class="flex justify-end pt-4">
+                <button id="storyNextBtn" onclick="nextStoryStep()" class="bg-red-800 hover:bg-red-700 text-white font-bold py-2 px-8 rounded-full text-xs transition duration-150 active:scale-95 shadow">
+                    次にすすむ ▶
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 3. ゲーム本編プレイ画面 ==================== -->
+    <div id="gamePlayScreen" class="w-full max-w-4xl flex-grow flex flex-col items-center justify-center gap-2" style="display: none;">
+        
+        <!-- 上部HUD -->
+        <div class="w-full flex justify-between items-center text-xs md:text-sm bg-neutral-900/95 px-4 py-2.5 rounded-xl border border-neutral-800 shadow-inner max-w-lg">
+            <div class="flex items-center gap-2">
+                <span class="text-red-500 font-bold font-mono" id="hudStage">🏫 STAGE 1:</span>
+                <span id="playerStatus" class="font-semibold text-green-400">探索中...</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-amber-500 font-bold font-mono">🎒 所持:</span>
+                <span id="playerInventory" class="text-gray-300 font-bold">なし</span>
+            </div>
+        </div>
+
+        <!-- キャンバスゲームコンテナ -->
+        <div class="relative rounded-2xl border-4 border-neutral-800 bg-black overflow-hidden shadow-2xl flex items-center justify-center max-w-full" id="canvasContainer">
+            <canvas id="gameCanvas" width="480" height="360" class="max-w-full h-auto"></canvas>
+            
+            <!-- メッセージ表示ウィンドウ -->
+            <div id="messageBox" class="absolute bottom-4 left-4 right-4 bg-neutral-950/95 border-2 border-neutral-700 p-4 rounded-xl text-xs leading-relaxed hidden text-gray-200 transition-all shadow-2xl font-mono z-30">
+                <p id="messageText" class="text-left">テキスト表示領域</p>
+                <span class="text-[9px] text-gray-500 block text-right mt-2">[調べボタン/スペースキーで閉じる]</span>
+            </div>
+
+            <!-- ダイヤル金庫入力ウィンドウ -->
+            <div id="dialModal" class="absolute inset-x-4 top-1/4 bg-neutral-950/95 border-2 border-amber-600 p-6 rounded-2xl text-center space-y-4 shadow-2xl z-50" style="display: none;">
+                <h4 class="text-amber-500 font-bold text-sm tracking-widest font-mono">🔑 電子金庫ロック解読</h4>
+                <p class="text-[10px] text-gray-400 leading-relaxed" id="dialInstruction">図書室で見つけた「4桁の創立記念日」を入力してください。</p>
+                <div class="flex justify-center gap-2" id="dialInputGroup">
+                    <input type="number" id="dialDigit1" pattern="[0-9]*" class="dial-input w-10 h-12 bg-neutral-900 text-white border-2 border-neutral-700 rounded-lg text-center font-extrabold text-xl focus:outline-none focus:border-amber-500" oninput="moveNext(this, 'dialDigit2')">
+                    <input type="number" id="dialDigit2" pattern="[0-9]*" class="dial-input w-10 h-12 bg-neutral-900 text-white border-2 border-neutral-700 rounded-lg text-center font-extrabold text-xl focus:outline-none focus:border-amber-500" oninput="moveNext(this, 'dialDigit3')">
+                    <input type="number" id="dialDigit3" pattern="[0-9]*" class="dial-input w-10 h-12 bg-neutral-900 text-white border-2 border-neutral-700 rounded-lg text-center font-extrabold text-xl focus:outline-none focus:border-amber-500" oninput="moveNext(this, 'dialDigit4')">
+                    <input type="number" id="dialDigit4" pattern="[0-9]*" class="dial-input w-10 h-12 bg-neutral-900 text-white border-2 border-neutral-700 rounded-lg text-center font-extrabold text-xl focus:outline-none focus:border-amber-500">
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button onclick="cancelDial()" class="flex-1 bg-neutral-800 hover:bg-neutral-700 text-gray-300 py-2.5 rounded-lg text-xs font-bold border border-neutral-700 active:scale-95">もどる</button>
+                    <button onclick="submitDial()" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white py-2.5 rounded-lg text-xs font-bold shadow-md active:scale-95">解除する</button>
+                </div>
+            </div>
+
+            <!-- クリア・エンディング・運命の選択画面 -->
+            <div id="clearScreen" class="absolute inset-0 bg-gradient-to-br from-neutral-950 via-neutral-900 to-neutral-950 hidden flex-col items-center justify-center p-4 z-50 animate-fade-in" style="display: none;">
+                <div class="retro-panel p-6 rounded-3xl text-center space-y-4 max-w-sm border-2 border-red-600">
+                    <h1 class="text-red-500 text-xl font-extrabold tracking-widest animate-pulse" id="clearTitle">🚪 脱出の分かれ道</h1>
+                    <div class="w-12 h-12 mx-auto">
+                        <svg viewBox="0 0 100 100" class="w-full h-full filter drop-shadow">
+                            <rect x="25" y="10" width="50" height="80" fill="#dc2626" stroke="#ef4444" stroke-width="3"/>
+                            <circle cx="65" cy="50" r="5" fill="#fbbf24"/>
+                            <path d="M 40,25 Q 50,15 60,25" fill="none" stroke="#fff" stroke-width="2"/>
+                        </svg>
+                    </div>
+                    <p class="text-[11px] text-gray-300 leading-relaxed font-sans text-left" id="clearMessage">
+                        かんたは旧校舎を塞ぐバリケードを破り、脱出口を開いた！このまま一人で安全に脱出することができる。
+                        ……しかし、拓海、優花、健一たちの安否が気がかりだ。地下の薬品実験室から、悲鳴が聞こえたような気がする……。どうする？
+                    </p>
+                    <div class="flex flex-col gap-2 pt-2" id="clearBtnContainer">
+                        <!-- ボタンはJSで動的に切り替え生成されます -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- スマートフォン用バーチャルパッド（アナログジョイスティック完全対応！） -->
+        <div id="mobileControls" class="w-full flex justify-between items-center px-4 max-w-lg select-none gap-4">
+            
+            <!-- 左側：360度アナログジョイスティックゾーン -->
+            <div id="joystickZone" class="relative w-36 h-36 flex items-center justify-center select-none touch-none">
+                <!-- ジョイスティックの台座円 -->
+                <div id="joystickBase" class="w-28 h-28 bg-neutral-900/60 rounded-full border-2 border-neutral-700 flex items-center justify-center relative">
+                    <!-- タッチに吸従してなめらかに動くジョイスティックつまみ -->
+                    <div id="joystickKnob" style="touch-action: none; pointer-events: auto; left: 32px; top: 32px;" class="w-12 h-12 bg-red-700/80 rounded-full border-2 border-red-500 absolute shadow-lg transition-transform duration-75"></div>
+                </div>
+            </div>
+
+            <!-- 右側：調べるアクションボタン -->
+            <div class="flex flex-col justify-center items-center select-none">
+                <button id="btnAction" style="touch-action: none; pointer-events: auto;" class="w-24 h-24 bg-red-950 active:bg-red-900 text-white font-extrabold rounded-full shadow-2xl border-4 border-red-800 flex items-center justify-center text-sm uppercase tracking-wider active:scale-95 transition">
+                    しらべる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. 捕獲スクリーマー画面 ==================== -->
+    <div id="jumpscareScreen" class="fixed inset-0 bg-black z-50 flex flex-col items-center justify-center" style="display: none;">
+        <div id="monsterFace" class="w-full max-w-sm transform scale-50 transition-all duration-75">
+            <svg viewBox="0 0 100 100" class="w-full h-auto">
+                <circle cx="50" cy="50" r="48" fill="#1e1b4b" stroke="#4338ca" stroke-width="3"/>
+                <ellipse cx="32" cy="40" rx="14" ry="18" fill="white" stroke="red" stroke-width="2"/>
+                <circle cx="34" cy="42" r="5" fill="black"/>
+                <circle cx="32" cy="40" r="2" fill="red"/>
+                
+                <ellipse cx="68" cy="40" rx="12" ry="20" fill="white" stroke="red" stroke-width="2"/>
+                <circle cx="66" cy="42" r="6" fill="black"/>
+                <circle cx="68" cy="40" r="2.5" fill="red"/>
+
+                <path d="M 25,18 Q 50,25 75,18" fill="none" stroke="#312e81" stroke-width="3"/>
+                <path d="M 30,24 Q 50,30 70,24" fill="none" stroke="#312e81" stroke-width="2"/>
+                
+                <path d="M 20,70 Q 50,90 80,70" fill="none" stroke="red" stroke-width="5"/>
+                <path d="M 20,70 Q 50,82 80,70 Z" fill="#111" stroke="red" stroke-width="2"/>
+                <rect x="28" y="69" width="5" height="5" fill="white"/>
+                <rect x="36" y="70" width="5" height="5" fill="white"/>
+                <rect x="44" y="71" width="5" height="6" fill="white"/>
+                <rect x="52" y="71" width="5" height="6" fill="white"/>
+                <rect x="60" y="70" width="5" height="5" fill="white"/>
+                <rect x="68" y="69" width="5" height="5" fill="white"/>
+            </svg>
+        </div>
+        <h2 class="text-red-600 font-extrabold text-5xl mt-6 tracking-widest font-mono glitch-text">ツ カ マ エ タ</h2>
+    </div>
+
+    <!-- ==================== 5. ゲームオーバー（惨劇）画面 ==================== -->
+    <div id="gameOverScreen" class="fixed inset-0 bg-black z-50 flex flex-col items-center justify-center p-4" style="display: none;">
+        <div class="max-w-xs w-full text-center space-y-6 retro-panel p-6 rounded-2xl shadow-2xl">
+            <h1 class="text-red-600 text-3xl font-extrabold tracking-widest animate-pulse">惨劇</h1>
+            <p class="text-xs text-gray-400">あなたは旧校舎の闇から生還することはできませんでした。</p>
+            <button onclick="exitToTitle()" class="relative z-50 bg-red-900 hover:bg-red-800 text-white font-bold py-3 px-6 rounded-full border border-red-700 transition active:scale-95 text-xs tracking-wider">
+                タイトル画面へ 🔄
+            </button>
+        </div>
+    </div>
+
+    <!-- LOGIC & SOUND GENERATION -->
+    <script>
+        let audioCtx = null;
+        let isAudioPlaying = false;
+        let bgmIntervalId = null;
+        let chaseSirenInterval = null;
+        let isChasing = false;
+
+        const TILE_SIZE = 32;
+        const GRID_W = 24;
+        const GRID_H = 24;
+
+        // 進行ステート
+        let currentStage = 1; // 1: 旧校舎, 2: 地下室
+
+        // ボタンのIDリスト
+        const touchButtons = ['btnUp', 'btnDown', 'btnLeft', 'btnRight', 'btnAction'];
+
+        // マップデザイン：ステージ1 (旧校舎)
+        const MAP_STAGE_1 = [
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,5,5,0,0,5,5,1,0,4,0,7,0,0,1,4,0,0,0,10,0,0,0,1], // 5:図書室, 7:金庫, 10:理科室の薬棚
+            [1,5,5,0,0,5,5,1,0,0,0,0,0,0,1,0,0,0,0,10,0,0,0,1],
+            [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],  
+            [1,1,1,0,1,1,1,1,1,1,3,1,1,1,1,1,1,1,2,1,1,1,1,1], 
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [9,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1], // c=0, r=7 が「9（スタート左の脱出バリケード）」
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,0,1], // 8:床板(右側個室、最深部)
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,1,1,3,1,1,1,1,1,1,3,1,1,1,1,1,1,1,3,1,1,1,1,1],
+            [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,0,4,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,4,0,1], // 4:ロッカー
+            [1,0,6,0,6,0,0,1,0,6,0,6,0,0,1,0,0,0,0,0,0,0,0,1], 
+            [1,0,6,0,6,0,0,1,0,6,0,6,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,0,6,0,6,0,0,1,0,6,0,6,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,0,6,0,6,0,0,1,0,6,0,6,0,0,1,0,0,0,0,0,0,0,0,1], 
+            [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1], 
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ];
+
+        // ステージ2 (地下室・2種類の試薬ボトル調合ギミック)
+        const MAP_STAGE_2 = [
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [1,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,1],
+            [1,5,5,0,0,0,0,1,0,4,0,7,1,0,10,0,0,0,0,10,0,0,0,1], // 10: 薬品庫の薬品棚(ボトルA)
+            [1,5,5,0,0,0,0,1,0,0,0,0,1,0,10,0,0,0,0,10,0,0,0,1],
+            [1,0,0,0,1,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1],  
+            [1,1,1,0,1,1,1,1,1,1,3,1,1,1,1,1,1,1,2,1,1,1,1,1], 
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1], // 9: スタートすぐ左の鉄格子ハッチ
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,1],
+            [1,0,4,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,8,0,1], // 8: 化学調合配合台
+            [1,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,1], 
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,1,1,3,1,1,1,1,1,1,3,1,1,1,1,1,1,1,3,1,1,1,1,1],
+            [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,4,0,1], 
+            [1,0,11,0,6,0,0,1,0,6,0,6,0,0,1,0,0,0,0,0,0,0,0,1], // 11: 実験用デスク(ボトルB)
+            [1,0,6,0,6,0,0,1,0,6,0,6,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,0,6,0,6,0,0,1,0,6,0,6,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,0,6,0,6,0,0,1,0,6,0,6,0,0,1,0,0,0,0,0,0,0,0,1], 
+            [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1], 
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ];
+
+        let map = [];
+
+        let player = {
+            x: 96,
+            y: 224, 
+            radius: 9, 
+            speed: 3.2,
+            dir: 'down',
+            isHiding: false,
+            inv: [] 
+        };
+
+        let monster = {
+            x: -100,
+            y: -100,
+            radius: 11,
+            speed: 2.1, 
+            isActive: false,
+            dir: 'down',
+            activeTimer: 0
+        };
+
+        // ジョイスティックの入力ベクトル
+        let joystickInput = { x: 0, y: 0 };
+
+        let gameLoopId = null;
+        let canvas = null, ctx = null;
+        let isDialogOpen = false;
+        let keyState = {};
+        let sparkleTime = 0; 
+        let randomSpawnCooldown = 800; 
+
+        // 状態フラグ
+        let isGameActive = false;
+
+        let unlockedDialLock = false;
+        let looseBoardInspected = false;
+        let brokeExitBoards = false;
+
+        let storyStep = 0;
+        let activeStoryList = [];
+
+        const storyLinesS1 = [
+            { char: "ナレーション", text: "—— 2026年 7月。\n僕たち4人は、町の外れにある「旧校舎」へとやってきた。" },
+            { char: "たくみ", text: "「おいかんた、本当にこの旧校舎、青いお化けが出るのかよ？」" },
+            { char: "ゆうか", text: "「もう、たくみったら怖がっちゃって。ただの都市伝説でしょ？」" },
+            { char: "けんいち", text: "「お、おい！今、奥の廊下で何か大きな音がしなかったか……！？」" },
+            { char: "かんた", text: "「みんな、落ち着こう。僕が少し様子を見てくるよ」" },
+            { char: "ナレーション", text: "ドンッ！！\n突然、激しい衝撃とともに裏口の扉が閉まり、頑丈に塞がれてしまった！" },
+            { char: "けんいち", text: "「し、閉まった！？開かないぞ！閉じ込められた！」" },
+            { char: "ゆうか", text: "「いやぁぁぁ！誰か助けて！」" },
+            { char: "ナレーション", text: "パニックになった全員は、暗闇の旧校舎のあちこちへ散り散りに逃げ出してしまった……。\n僕は一人、旧校舎を探索し脱出する方法を探さなくてはならない。" }
+        ];
+
+        const storyLinesS2 = [
+            { char: "ナレーション", text: "かんたは旧校舎を塞ぐバリケードを破り、完全に脱出口を開いた。" },
+            { char: "かんた", text: "「よし、これで安全に脱出できるぞ。みんなに知らせに……あっ！」" },
+            { char: "ナレーション", text: "突然、旧校舎の床下深くからおぞましく鳴り響く悲鳴が響き渡った。" },
+            { char: "ゆうか", text: "「いやぁぁぁ！来ないで！！かんた助けてぇぇ！！」" },
+            { char: "たくみ", text: "「うわぁぁぁ！地下の実験室に引きずり込まれる！！」" },
+            { char: "かんた", text: "「そんな……！みんなが地下に！？今助けに行くよ！」" },
+            { char: "ナレーション", text: "かんたは自らの安全な脱出を投げ打ち、さらに暗くおぞましい「地下実験室」へと階段を駆け下りた。" }
+        ];
+
+        function showScreen(screenId) {
+            const screens = ['startScreen', 'storyScreen', 'gamePlayScreen', 'gameOverScreen'];
+            screens.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    if (id === screenId) {
+                        el.style.setProperty('display', 'flex', 'important');
+                        el.style.pointerEvents = 'auto';
+                    } else {
+                        el.style.setProperty('display', 'none', 'important');
+                        el.style.pointerEvents = 'none';
+                    }
+                }
+            });
+        }
+
+        window.onload = function() {
+            canvas = document.getElementById('gameCanvas');
+            if (canvas) {
+                ctx = canvas.getContext('2d');
+            }
+            bindInput(); 
+            initJoystick(); 
+        };
+
+        function startGame(withSound) {
+            isAudioPlaying = withSound;
+            currentStage = 1;
+            activeStoryList = storyLinesS1;
+            showScreen('storyScreen');
+            initGame(withSound);
+        }
+
+        function initGame(withSound) {
+            storyStep = 0;
+            displayStoryText();
+        }
+
+        function displayStoryText() {
+            const current = activeStoryList[storyStep];
+            const textEl = document.getElementById('storyText');
+            
+            document.querySelectorAll('#storyVisual > div').forEach(el => {
+                el.style.opacity = "0.3";
+                el.style.transform = "scale(0.9)";
+            });
+
+            if (current.char === "かんた") {
+                document.getElementById('char-yuma').style.opacity = "1";
+                document.getElementById('char-yuma').style.transform = "scale(1.15)";
+            } else if (current.char === "たくみ") {
+                document.getElementById('char-takumi').style.opacity = "1";
+                document.getElementById('char-takumi').style.transform = "scale(1.15)";
+            } else if (current.char === "ゆうか") {
+                document.getElementById('char-yuka').style.opacity = "1";
+                document.getElementById('char-yuka').style.transform = "scale(1.15)";
+            } else if (current.char === "けんいち") {
+                document.getElementById('char-kenichi').style.opacity = "1";
+                document.getElementById('char-kenichi').style.transform = "scale(1.15)";
+            } else {
+                document.querySelectorAll('#storyVisual > div').forEach(el => el.style.opacity = "0.6");
+            }
+
+            textEl.innerHTML = `<strong>【${current.char}】</strong><br>${current.text.replace(/\n/g, '<br>')}`;
+        }
+
+        function nextStoryStep() {
+            storyStep++;
+            if (storyStep < activeStoryList.length) {
+                displayStoryText();
+            } else {
+                showScreen('gamePlayScreen');
+                
+                // iPadフリーズ・真っ黒バグの根本回避ディレイ
+                setTimeout(() => {
+                    canvas = document.getElementById('gameCanvas');
+                    if (canvas) {
+                        ctx = canvas.getContext('2d');
+                        canvas.width = 480;
+                        canvas.height = 360;
+                    }
+                    
+                    if (isAudioPlaying) {
+                        try {
+                            if (!audioCtx) {
+                                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                                audioCtx = new AudioContext();
+                            }
+                        } catch(e){ console.warn(e); }
+                        startBgm();
+                    }
+
+                    resetGameStates();
+
+                    isGameActive = true;
+                    if (gameLoopId) cancelAnimationFrame(gameLoopId);
+                    gameLoopId = requestAnimationFrame(update);
+                }, 100);
+            }
+        }
+
+        function resetGameStates() {
+            player.x = 96;
+            player.y = 224;
+            player.isHiding = false;
+            player.inv = [];
+            player.dir = 'down';
+
+            monster.x = -100;
+            monster.y = -100;
+            monster.isActive = false;
+            monster.activeTimer = 0;
+            isChasing = false;
+
+            unlockedDialLock = false;
+            looseBoardInspected = false;
+            brokeExitBoards = false;
+
+            joystickInput.x = 0;
+            joystickInput.y = 0;
+
+            if (currentStage === 1) {
+                map = JSON.parse(JSON.stringify(MAP_STAGE_1));
+                document.getElementById('hudStage').innerText = "🏫 旧校舎 S1:";
+                monster.speed = 2.6; // 🌟第1ステージ通常速度をスピードアップ！(2.1 -> 2.6)
+                randomSpawnCooldown = 600 + Math.random() * 500;
+            } else {
+                map = JSON.parse(JSON.stringify(MAP_STAGE_2));
+                document.getElementById('hudStage').innerText = "🔬 地下室 S2:";
+                monster.speed = 3.0; // 🌟第2ステージ通常速度：主人公(3.2)よりギリギリ遅い超高速！(2.4 -> 3.0)
+                randomSpawnCooldown = 400 + Math.random() * 300; 
+            }
+
+            updateHUD();
+            closeMessage();
+        }
+
+        function startBgm() {
+            if (!isAudioPlaying || !audioCtx) return;
+
+            if (bgmIntervalId) clearInterval(bgmIntervalId);
+
+            bgmIntervalId = setInterval(() => {
+                if (isChasing || isDialogOpen || !isGameActive) return; 
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sine';
+
+                    const creepNotes = (currentStage === 1) ? [110, 116, 123, 98] : [80, 85, 90, 70]; 
+                    const freq = creepNotes[Math.floor(Math.random() * creepNotes.length)];
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+                    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.2);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 1.3);
+                } catch (e) {}
+            }, 1400);
+        }
+
+        function startChaseMusic() {
+            if (!isAudioPlaying || !audioCtx) return;
+            isChasing = true;
+
+            if (chaseSirenInterval) clearInterval(chaseSirenInterval);
+
+            chaseSirenInterval = setInterval(() => {
+                if (isDialogOpen || !isGameActive) return; 
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sawtooth';
+                    
+                    osc.frequency.setValueAtTime(180 + Math.random() * 5, audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(360, audioCtx.currentTime + 0.35);
+
+                    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.4);
+                } catch (e) {}
+            }, 400);
+        }
+
+        function stopChaseMusic() {
+            isChasing = false;
+            if (chaseSirenInterval) {
+                clearInterval(chaseSirenInterval);
+                chaseSirenInterval = null;
+            }
+        }
+
+        function playSfx(type) {
+            if (!isAudioPlaying || !audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'pickup') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(587, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.35);
+                } 
+                else if (type === 'unlock') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(1047, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.25);
+                }
+                else if (type === 'hide') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + 0.25);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+                }
+                else if (type === 'scream') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.4);
+                    gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5);
+                    osc.start(); osc.stop(audioCtx.currentTime + 1.5);
+                }
+                else if (type === 'crack') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(95, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.35);
+                }
+            } catch (err) {}
+        }
+
+        // iOS iPadの「タッチ遮断バグ」を完全解決する入力バインディング（ポインターイベントで統一！）
+        function bindInput() {
+            window.addEventListener('keydown', (e) => {
+                keyState[e.code] = true;
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    triggerAction();
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                keyState[e.code] = false;
+            });
+
+            // しらべるアクションボタンのみバインド
+            const btn = document.getElementById('btnAction');
+            if (btn) {
+                const startPress = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    triggerAction();
+                };
+                btn.addEventListener('touchstart', startPress, { passive: false });
+                btn.addEventListener('mousedown', startPress);
+            }
+        }
+
+        // 360度アナログジョイスティック操作制御システム
+        function initJoystick() {
+            const joyZone = document.getElementById('joystickZone');
+            const joyBase = document.getElementById('joystickBase');
+            const joyKnob = document.getElementById('joystickKnob');
+
+            let isDragging = false;
+            let baseCenterX = 0;
+            let baseCenterY = 0;
+            const maxDistance = 42; 
+
+            function updateBaseCenter() {
+                const rect = joyBase.getBoundingClientRect();
+                baseCenterX = rect.left + rect.width / 2;
+                baseCenterY = rect.top + rect.height / 2;
+            }
+
+            const startJoy = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                isDragging = true;
+                updateBaseCenter();
+                moveJoyKnob(e);
+            };
+
+            const moveJoy = (e) => {
+                if (!isDragging) return;
+                e.preventDefault();
+                e.stopPropagation();
+                moveJoyKnob(e);
+            };
+
+            const endJoy = (e) => {
+                if (!isDragging) return;
+                e.preventDefault();
+                e.stopPropagation();
+                isDragging = false;
+                
+                joyKnob.style.transform = 'translate(0px, 0px)';
+                joystickInput.x = 0;
+                joystickInput.y = 0;
+            };
+
+            function moveJoyKnob(e) {
+                let clientX = 0;
+                let clientY = 0;
+
+                if (e.touches && e.touches.length > 0) {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                } else {
+                    clientX = e.clientX;
+                    clientY = e.clientY;
+                }
+
+                const dx = clientX - baseCenterX;
+                const dy = clientY - baseCenterY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                let targetX = dx;
+                let targetY = dy;
+
+                if (distance > maxDistance) {
+                    const angle = Math.atan2(dy, dx);
+                    targetX = Math.cos(angle) * maxDistance;
+                    targetY = Math.sin(angle) * maxDistance;
+                }
+
+                joyKnob.style.transform = `translate(${targetX}px, ${targetY}px)`;
+
+                joystickInput.x = targetX / maxDistance;
+                joystickInput.y = targetY / maxDistance;
+            }
+
+            joyZone.addEventListener('touchstart', startJoy, { passive: false });
+            window.addEventListener('touchmove', moveJoy, { passive: false });
+            window.addEventListener('touchend', endJoy, { passive: false });
+
+            joyZone.addEventListener('mousedown', startJoy);
+            window.addEventListener('mousemove', moveJoy);
+            window.addEventListener('mouseup', endJoy);
+        }
+
+        // 本家風：360度アナログ・スライディング衝突物理システム
+        function updatePlayerPhysics() {
+            if (player.isHiding || isDialogOpen || !isGameActive) return;
+
+            let vx = 0;
+            let vy = 0;
+
+            // 1. キーボード判定(WASD / 矢印キー)
+            if (keyState['KeyA'] || keyState['ArrowLeft']) vx = -player.speed;
+            else if (keyState['KeyD'] || keyState['ArrowRight']) vx = player.speed;
+
+            if (keyState['KeyW'] || keyState['ArrowUp']) vy = -player.speed;
+            else if (keyState['KeyS'] || keyState['ArrowDown']) vy = player.speed;
+
+            // 2. アナログジョイスティック判定
+            if (vx === 0 && vy === 0 && (joystickInput.x !== 0 || joystickInput.y !== 0)) {
+                vx = joystickInput.x * player.speed;
+                vy = joystickInput.y * player.speed;
+
+                if (Math.abs(vx) > Math.abs(vy)) {
+                    player.dir = (vx < 0) ? 'left' : 'right';
+                } else {
+                    player.dir = (vy < 0) ? 'up' : 'down';
+                }
+            }
+
+            // X方向・Y方向を独立処理し、障害物の横を滑らかに「すりぬける」本家仕様
+            if (vx !== 0) {
+                let nextX = player.x + vx;
+                if (!checkCollisionAt(nextX, player.y, player.radius)) {
+                    player.x = nextX;
+                } else {
+                    // X方向が壁の時の上下へのスライド補正
+                    let slideVal = 1.6;
+                    if (vy === 0) {
+                        if (!checkCollisionAt(nextX, player.y - slideVal, player.radius)) {
+                            player.y -= slideVal;
+                        } else if (!checkCollisionAt(nextX, player.y + slideVal, player.radius)) {
+                            player.y += slideVal;
+                        }
+                    }
+                }
+            }
+
+            if (vy !== 0) {
+                let nextY = player.y + vy;
+                if (!checkCollisionAt(player.x, nextY, player.radius)) {
+                    player.y = nextY;
+                } else {
+                    // Y方向が壁の時の左右へのスライド補正
+                    let slideVal = 1.6;
+                    if (vx === 0) {
+                        if (!checkCollisionAt(player.x - slideVal, nextY, player.radius)) {
+                            player.x -= slideVal;
+                        } else if (!checkCollisionAt(player.x + slideVal, nextY, player.radius)) {
+                            player.x += slideVal;
+                        }
+                    }
+                }
+            }
+        }
+
+        function checkCollisionAt(px, py, radius) {
+            const checkRadius = radius - 1; 
+            const offsets = [
+                { dx: -checkRadius, dy: -checkRadius },
+                { dx: checkRadius, dy: -checkRadius },
+                { dx: -checkRadius, dy: checkRadius },
+                { dx: checkRadius, dy: checkRadius }
+            ];
+
+            for (let offset of offsets) {
+                const cx = px + offset.dx;
+                const cy = py + offset.dy;
+                const tileX = Math.floor(cx / TILE_SIZE);
+                const tileY = Math.floor(cy / TILE_SIZE);
+
+                if (tileX < 0 || tileX >= GRID_W || tileY < 0 || tileY >= GRID_H) {
+                    return true; 
+                }
+
+                if (!map || !map[tileY]) return true;
+
+                const tileType = map[tileY][tileX];
+                if (tileType === 1 || tileType === 5 || tileType === 6 || tileType === 7 || tileType === 9 || tileType === 2 || tileType === 10 || tileType === 11) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // ロッカーの極小精密判定
+        function isStrictlyCloseToLocker() {
+            const currentTileX = Math.floor(player.x / TILE_SIZE);
+            const currentTileY = Math.floor(player.y / TILE_SIZE);
+
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    const tx = currentTileX + dx;
+                    const ty = currentTileY + dy;
+                    if (tx >= 0 && tx < GRID_W && ty >= 0 && ty < GRID_H) {
+                        if (map[ty][tx] === 4) {
+                            const lockerCenterX = tx * TILE_SIZE + TILE_SIZE / 2;
+                            const lockerCenterY = ty * TILE_SIZE + TILE_SIZE / 2;
+                            const dist = Math.sqrt((player.x - lockerCenterX) ** 2 + (player.y - lockerCenterY) ** 2);
+                            if (dist < 36) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function triggerAction() {
+            if (isDialogOpen) {
+                closeMessage();
+                return;
+            }
+
+            if (isStrictlyCloseToLocker() || player.isHiding) {
+                toggleHiding();
+                return;
+            }
+
+            let checkX = player.x;
+            let checkY = player.y;
+
+            if (player.dir === 'up') checkY -= TILE_SIZE * 0.75;
+            if (player.dir === 'down') checkY += TILE_SIZE * 0.75;
+            if (player.dir === 'left') checkX -= TILE_SIZE * 0.75;
+            if (player.dir === 'right') checkX += TILE_SIZE * 0.75;
+
+            const tileX = Math.floor(checkX / TILE_SIZE);
+            const tileY = Math.floor(checkY / TILE_SIZE);
+
+            if (tileX < 0 || tileX >= GRID_W || tileY < 0 || tileY >= GRID_H) return;
+
+            const tileType = map[tileY][tileX];
+
+            // 【マルチステージ分岐・探索判定制御】
+            if (currentStage === 1) {
+                // =============== ステージ1：旧校舎のパズル ===============
+                if (tileType === 5) {
+                    playSfx('pickup');
+                    showMessage("【図書室の古びた本棚】\n本棚の隙間にボロボロの日記帳が挟まれている。\n『我が3年3組の旧校舎が落成された創立記念日は「03月30日」である。この日は永遠に刻まれる。』と書かれている。");
+                }
+                else if (tileType === 7) {
+                    if (unlockedDialLock) {
+                        showMessage("【電子金庫】\nすでに開いている。中にはもう何もない。");
+                    } else {
+                        openDialModal();
+                    }
+                }
+                else if (tileType === 10) {
+                    if (unlockedDialLock && !player.inv.includes('thin_wire')) {
+                        playSfx('pickup');
+                        showMessage("【理科室の棚】\n棚のガラス戸を慎重に開けると、棚の隙間に『細い針金』が落ちているのを発見した！");
+                        player.inv.push('thin_wire');
+                        updateHUD();
+                    } else {
+                        showMessage("【理科室の棚】\n薬品や実験器具が整然と並んでいる。鍵のようなものはないが……。");
+                    }
+                }
+                else if (tileType === 8) {
+                    if (looseBoardInspected) {
+                        showMessage("【床のすき間】\nすき間は完全にこじ開けられている。何もない。");
+                    } else {
+                        if (player.inv.includes('thin_wire')) {
+                            playSfx('crack');
+                            showMessage("【床のすき間】\n金庫から手に入れた「細い針金」を床板の隙間にねじ込み、中にある工具を引っ掛けてこじ開けた！\n中から頑丈な『鉄のバール』を発見した！\n\n（ガタガタガタッ！！突然、旧校舎が大きく鳴り響き、背後の暗闇からおぞましい気配が凄まじい叫び声と共に迫る！！）");
+                            player.inv.push('crowbar');
+                            looseBoardInspected = true;
+                            
+                            spawnMonsterAtCorridor(); // 廊下に強制出現
+                            updateHUD();
+                        } else {
+                            showMessage("【床のすき間】\n床の板が1枚だけ浮いている。手ではびくともしない。板をこじ開けたり引っ掛けたりするための細い「針金」のようなものがあれば……。");
+                        }
+                    }
+                }
+                else if (tileType === 2) {
+                    if (player.inv.includes('iron_key')) {
+                        playSfx('unlock');
+                        showMessage("【施錠された理科室の扉】\n手に入れた「理科室の鉄の鍵」を差し込むと、ガチャリと鍵が開いた！");
+                        map[tileY][tileX] = 3; 
+                        updateHUD();
+                    } else {
+                        showMessage("【施錠された理科室の扉】\n鍵がかかっていて進めない。この扉を開くには「理科室の鍵」が必要のようだ。");
+                    }
+                }
+                else if (tileType === 9) {
+                    if (brokeExitBoards) {
+                        triggerStage1ClearChoice(); // ステージ1クリア：運命の選択ダイアログへ
+                    } else {
+                        if (player.inv.includes('crowbar')) {
+                            playSfx('crack');
+                            showMessage("【塞がれた非常口】\n手に入れた『鉄のバール』で、扉をガチガチに防いでいた太い木板をバキバキと引き剥がした！外への道が開通した！");
+                            brokeExitBoards = true;
+                            updateHUD();
+                        } else {
+                            showMessage("【塞がれた非常口】\nここが外への脱出口だ！しかし、太い木板が何重にも打ち付けられていて開かない。板を破壊できる『バール』が必要だ。");
+                        }
+                    }
+                }
+            } else {
+                // =============== ステージ2：化学薬品配合＆鉄格子溶解パズル ===============
+                if (tileType === 5) {
+                    playSfx('pickup');
+                    showMessage("【地下作業デスクのカルテ】\n荒れた鉄デスクにノートが残されている。\n『地下薬品金庫の解読キーは、地下研究チーム「4名」が「11月29日」のいい肉の日に決定したパスコードと同じ。』と書かれている。");
+                }
+                else if (tileType === 7) {
+                    if (unlockedDialLock) {
+                        showMessage("【薬品用電子金庫】\nすでにロックは解除され、開いている。");
+                    } else {
+                        openDialModal();
+                    }
+                }
+                else if (tileType === 10) {
+                    // 薬品庫の奥にある薬品棚
+                    if (unlockedDialLock && !player.inv.includes('bottle_a')) {
+                        playSfx('pickup');
+                        showMessage("【薬品庫の薬品棚】\n棚の薬瓶を慎重に開けると、棚の隙間に『青い試薬ボトル』が入っていた！これを回収した。");
+                        player.inv.push('bottle_a');
+                        updateHUD();
+                    } else {
+                        showMessage("【薬品庫の薬品棚】\n数々の危険な薬品が保存されている。手で触れるのは危険そうだ。");
+                    }
+                }
+                else if (tileType === 11) {
+                    // 左下教室の実験用デスク
+                    if (unlockedDialLock && !player.inv.includes('bottle_b')) {
+                        playSfx('pickup');
+                        showMessage("【左下教室の実験デスク】\n散らかったフラスコの間に置かれていた、深紅に怪しく発光する『赤い試薬ボトル』を慎重に回収した！");
+                        player.inv.push('bottle_b');
+                        updateHUD();
+                    } else {
+                        showMessage("【左下教室の実験デスク】\nホコリを被った薬品器具が並んでいる。昔ここで何らかの実験が行われていたようだ。");
+                    }
+                }
+                else if (tileType === 8) {
+                    // 化学調合配合台
+                    if (looseBoardInspected) {
+                        showMessage("【化学調合台】\n溶解液の調合は完了している。机の上にはもう何もない。");
+                    } else {
+                        if (player.inv.includes('bottle_a') && player.inv.includes('bottle_b')) {
+                            playSfx('crack');
+                            showMessage("【化学調合台】\n回収した『青い試薬ボトル🧪』と『赤い試薬ボトル🧪』を、調合用の丸底フラスコに慎重に注ぎ、化学反応を起こさせた！\nシューと不気味な白煙が激しく立ち上り、分厚い鉄をもドロドロに溶かす『強力な溶解液』が完成した！\n\n（ドガシャァァァン！！その瞬間、地下実験室の警報が激しく鳴り響き、廊下の目の前に鬼が怒り狂って確定スポーンした！！）");
+                            player.inv.push('crowbar'); // 内部変数は溶解液としてcrowbarを使用
+                            looseBoardInspected = true;
+                            
+                            spawnMonsterAtCorridor(); // 廊下に即時確定出現！
+                            updateHUD();
+                        } else {
+                            showMessage("【化学調合台】\nガラスビーカーやフラスコが置かれている。鉄格子を強力に腐食させる溶解液をここで合成できそうだ。\n合成するには材料となる『青い試薬ボトル🧪』と『赤い試薬ボトル🧪』の2つの薬品が必要だ。");
+                        }
+                    }
+                }
+                else if (tileType === 2) {
+                    // 薬品庫の鉄格子ドア
+                    if (player.inv.includes('iron_key')) {
+                        playSfx('unlock');
+                        showMessage("【重厚な鉄格子ドア】\n手に入れた『薬品庫のカードキー』を電子ノブにかざすと、ピッという電子音と共に扉が開いた！");
+                        map[tileY][tileX] = 3; 
+                        updateHUD();
+                    } else {
+                        showMessage("【重厚な鉄格子ドア】\nカードキー式ロックがかけられていて開かない。金庫に保管されている『薬品庫のカードキー』が必要だ。");
+                    }
+                }
+                else if (tileType === 9) {
+                    // 地下ハッチ鉄格子
+                    if (brokeExitBoards) {
+                        triggerGameClear(); // 地下からの完全生還クリア！
+                    } else {
+                        if (player.inv.includes('crowbar')) { // crowbar=溶解液
+                            playSfx('unlock');
+                            showMessage("【地下ハッチ鉄格子】\n配合に成功した『強力な溶解液』を、ハッチを塞ぐ極太の鉄格子に慎重にかけた！\nジューッ！と恐ろしい音を立てて鉄格子が完全に溶解し、地上へのハッチが開通した！");
+                            brokeExitBoards = true;
+                            updateHUD();
+                        } else {
+                            showMessage("【地下ハッチ鉄格子】\nここから地上に生還できるハッチだ！しかし、極太の鉄格子が何重にも溶接されており手出しできない。鉄格子をドロドロに溶かすような『溶解液』が必要だ。");
+                        }
+                    }
+                }
+            }
+        }
+
+        function toggleHiding() {
+            if (player.isHiding) {
+                player.isHiding = false;
+                playSfx('hide');
+                showMessage("ロッカーから出ました。");
+            } else {
+                player.isHiding = true;
+                playSfx('hide');
+                showMessage("ロッカーの中に隠れました……。\n怪物が完全に立ち去るまで、静かに息を潜めてください。");
+            }
+            updateHUD();
+        }
+
+        function showMessage(text) {
+            isDialogOpen = true;
+            const box = document.getElementById('messageBox');
+            const textEl = document.getElementById('messageText');
+            textEl.innerHTML = text.replace(/\n/g, '<br>');
+            box.classList.remove('hidden');
+        }
+
+        function closeMessage() {
+            isDialogOpen = false;
+            document.getElementById('messageBox').classList.add('hidden');
+        }
+
+        function openDialModal() {
+            isDialogOpen = true;
+            document.getElementById('dialDigit1').value = "";
+            document.getElementById('dialDigit2').value = "";
+            document.getElementById('dialDigit3').value = "";
+            document.getElementById('dialDigit4').value = "";
+            
+            const dm = document.getElementById('dialModal');
+            const inst = document.getElementById('dialInstruction');
+            if (currentStage === 1) {
+                inst.innerText = "図書室で見つけた「4桁の創立記念日」を入力してください。";
+            } else {
+                inst.innerText = "地下カルテで見つけた「4桁の設計日」を入力してください。";
+            }
+            dm.style.setProperty('display', 'block', 'important');
+            dm.style.pointerEvents = 'auto';
+            document.getElementById('dialDigit1').focus();
+        }
+
+        function moveNext(current, nextId) {
+            if (current.value.length >= 1) {
+                document.getElementById(nextId).focus();
+            }
+        }
+
+        function cancelDial() {
+            isDialogOpen = false;
+            const dm = document.getElementById('dialModal');
+            dm.style.setProperty('display', 'none', 'important');
+            dm.style.pointerEvents = 'none';
+        }
+
+        function submitDial() {
+            const d1 = document.getElementById('dialDigit1').value.trim();
+            const d2 = document.getElementById('dialDigit2').value.trim();
+            const d3 = document.getElementById('dialDigit3').value.trim();
+            const d4 = document.getElementById('dialDigit4').value.trim();
+
+            const inputCode = `${d1}${d2}${d3}${d4}`;
+
+            const correctCode = (currentStage === 1) ? "0330" : "1129"; // S1は「0330」, S2は「1129」
+
+            if (inputCode === correctCode) {
+                playSfx('pickup');
+                unlockedDialLock = true;
+                cancelDial();
+                
+                if (currentStage === 1) {
+                    showMessage("【電子金庫】\nピーッ、ガチャッ！暗号が解除され金庫が開いた！\n中から『理科室の鉄の鍵』を手に入れた！\n\n（⚠️ その瞬間、旧校舎の奥から凄まじい叫び声が響き渡った！！）");
+                    player.inv.push('iron_key');
+                } else {
+                    showMessage("【電子薬品金庫】\nピーッ、ガチャッ！暗号が解除され金庫が開いた！\n中から薬品庫に入るための『薬品庫のカードキー』を手に入れた！\n\n（⚠️ その瞬間、地下実験室の奥から凄まじい雄叫びが響き渡った！！）");
+                    player.inv.push('iron_key'); 
+                }
+                
+                spawnMonster();
+                updateHUD();
+            } else {
+                playSfx('scream');
+                alert("暗号ロック：ブブー！ 暗証番号が違います。");
+            }
+        }
+
+        function spawnMonster() {
+            if (monster.isActive) {
+                warpMonsterNearPlayer();
+                return;
+            }
+
+            let spawnTileX = 12;
+            let spawnTileY = 12;
+            let found = false;
+
+            const playerTileX = Math.floor(player.x / TILE_SIZE);
+            const playerTileY = Math.floor(player.y / TILE_SIZE);
+
+            for (let attempt = 0; attempt < 30; attempt++) {
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 5 + Math.floor(Math.random() * 3); 
+                const tx = playerTileX + Math.round(Math.cos(angle) * dist);
+                const ty = playerTileY + Math.round(Math.sin(angle) * dist);
+
+                if (tx >= 0 && tx < GRID_W && ty >= 0 && ty < GRID_H) {
+                    if (map && map[ty] && map[ty][tx] === 0) {
+                        spawnTileX = tx;
+                        spawnTileY = ty;
+                        found = true;
+                        break;
+                    }
+                }
+            }
+
+            monster.x = spawnTileX * TILE_SIZE + TILE_SIZE / 2;
+            monster.y = spawnTileY * TILE_SIZE + TILE_SIZE / 2;
+            monster.isActive = true;
+            // 🌟ステージ1：通常時速度 2.6、ステージ2：通常時速度 3.0 (主人公よりギリギリ遅い！)
+            monster.speed = (currentStage === 1) ? 2.6 : 3.0; 
+            monster.activeTimer = 650; 
+
+            stopChaseMusic();
+            startChaseMusic();
+            updateHUD();
+        }
+
+        function spawnMonsterAtCorridor() {
+            monster.x = 18 * TILE_SIZE + TILE_SIZE / 2; 
+            monster.y = 15 * TILE_SIZE + TILE_SIZE / 2; 
+            
+            monster.isActive = true;
+            // 🌟クライマックス追いかけ速度：ステージ1 ➔ 2.95、ステージ2 ➔ 3.4 (主人公より速い！)
+            monster.speed = (currentStage === 1) ? 2.95 : 3.4; 
+            monster.activeTimer = 1500; 
+
+            stopChaseMusic();
+            startChaseMusic();
+            updateHUD();
+        }
+
+        function warpMonsterNearPlayer() {
+            const playerTileX = Math.floor(player.x / TILE_SIZE);
+            const playerTileY = Math.floor(player.y / TILE_SIZE);
+            let targetX = playerTileX;
+            let targetY = playerTileY;
+
+            for (let attempt = 0; attempt < 20; attempt++) {
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 4 + Math.floor(Math.random() * 2); 
+                const tx = playerTileX + Math.round(Math.cos(angle) * dist);
+                const ty = playerTileY + Math.round(Math.sin(angle) * dist);
+
+                if (tx >= 0 && tx < GRID_W && ty >= 0 && ty < GRID_H) {
+                    if (map && map[ty] && map[ty][tx] === 0) {
+                        targetX = tx;
+                        targetY = ty;
+                        break;
+                    }
+                }
+            }
+            monster.x = targetX * TILE_SIZE + TILE_SIZE / 2;
+            monster.y = targetY * TILE_SIZE + TILE_SIZE / 2;
+            monster.speed = (currentStage === 1) ? 2.95 : 3.4; 
+            stopChaseMusic();
+            startChaseMusic();
+        }
+
+        function checkMonsterLogic() {
+            if (isDialogOpen || !isGameActive) return;
+
+            if (!monster.isActive) {
+                if (randomSpawnCooldown > 0) {
+                    randomSpawnCooldown--;
+                } else {
+                    spawnMonster(); 
+                }
+                return;
+            }
+
+            if (!player.isHiding) {
+                const dx = player.x - monster.x;
+                const dy = player.y - monster.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist < 15) {
+                    triggerEyeDeath();
+                    return;
+                }
+
+                const mx = (dx / dist) * monster.speed;
+                const my = (dy / dist) * monster.speed;
+
+                if (!checkCollisionAt(monster.x + mx, monster.y, monster.radius)) {
+                    monster.x += mx;
+                }
+                if (!checkCollisionAt(monster.x, monster.y + my, monster.radius)) {
+                    monster.y += my;
+                }
+
+                if (monster.activeTimer > 0) {
+                    monster.activeTimer--;
+                } else {
+                    despawnMonster();
+                }
+            } else {
+                const targetX = TILE_SIZE * 12;
+                const targetY = TILE_SIZE * 12;
+                const dx = targetX - monster.x;
+                const dy = targetY - monster.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist > 15) {
+                    monster.x += (dx / dist) * 1.5;
+                    monster.y += (dy / dist) * 1.5;
+                } else {
+                    despawnMonster();
+                }
+            }
+        }
+
+        function despawnMonster() {
+            monster.isActive = false;
+            monster.x = -100;
+            monster.y = -100;
+            randomSpawnCooldown = 600 + Math.random() * 600; 
+            stopChaseMusic();
+            updateHUD();
+        }
+
+        function updateHUD() {
+            const statusEl = document.getElementById('playerStatus');
+            const invEl = document.getElementById('playerInventory');
+
+            if (player.isHiding) {
+                statusEl.innerText = "ロッカー中";
+                statusEl.className = "font-semibold text-blue-400 animate-pulse";
+            } else if (isChasing) {
+                statusEl.innerText = "⚠️ 接近中! ⚠️";
+                statusEl.className = "font-semibold text-red-500 animate-bounce";
+            } else {
+                statusEl.innerText = "探索中...";
+                statusEl.className = "font-semibold text-green-400";
+            }
+
+            let itemsList = [];
+            if (player.inv.includes('iron_key')) {
+                itemsList.push((currentStage === 1) ? '理科室の鍵 🔑' : 'カードキー 🔑');
+            }
+            if (player.inv.includes('bottle_a')) {
+                itemsList.push('青の試薬 🧪'); 
+            }
+            if (player.inv.includes('bottle_b')) {
+                itemsList.push('赤の試薬 🧪'); 
+            }
+            if (player.inv.includes('crowbar')) { 
+                itemsList.push((currentStage === 1) ? '鉄のバール 🔨' : '溶解液 🧪'); 
+            }
+
+            invEl.innerText = itemsList.length > 0 ? itemsList.join(' / ') : 'なし';
+        }
+
+        function triggerEyeDeath() {
+            isGameActive = false;
+            stopChaseMusic();
+            if (gameLoopId) cancelAnimationFrame(gameLoopId);
+
+            playSfx('scream');
+
+            const container = document.getElementById('jumpscareScreen');
+            const face = document.getElementById('monsterFace');
+            
+            container.style.setProperty('display', 'flex', 'important');
+            container.style.pointerEvents = 'auto';
+
+            setTimeout(() => {
+                face.className = "w-full max-w-sm transform scale-125 transition-all duration-75";
+            }, 100);
+
+            setTimeout(() => {
+                container.style.setProperty('display', 'none', 'important');
+                container.style.pointerEvents = 'none';
+                showScreen('gameOverScreen');
+            }, 2000);
+        }
+
+        // ステージ1クリア時の運命の選択分岐
+        function triggerStage1ClearChoice() {
+            isGameActive = false;
+            stopChaseMusic();
+            if (gameLoopId) cancelAnimationFrame(gameLoopId);
+            playSfx('unlock');
+
+            document.getElementById('clearTitle').innerText = "🚪 脱出の分かれ道";
+            document.getElementById('clearTitle').className = "text-amber-500 text-xl font-extrabold tracking-widest animate-pulse";
+            document.getElementById('clearMessage').innerText = "かんたは旧校舎を塞ぐバリケードを破り、脱出口を開いた！\nこのまま自分一人で安全に脱出することができる。\n\n……しかし、拓海、優花、健一たちの安否が気がかりだ。地下の薬品実験室から悲鳴が聞こえたような気がする。どうする？";
+            
+            const btnContainer = document.getElementById('clearBtnContainer');
+            btnContainer.innerHTML = `
+                <button onclick="triggerNormalEnd()" class="w-full bg-neutral-800 hover:bg-neutral-700 text-gray-300 py-3 px-4 rounded-xl text-xs font-bold border border-neutral-700 transition active:scale-95 shadow">
+                    一人で旧校舎から脱出する（ノーマルエンド） 🚪
+                </button>
+                <button onclick="proceedToStage2Story()" class="w-full bg-red-900 hover:bg-red-800 text-white py-3 px-4 rounded-xl text-xs font-bold border border-red-600 shadow-lg transform hover:scale-105 transition active:scale-95 animate-bounce">
+                    危険を顧みず、仲間を救いに地下へ進む 🩸
+                </button>
+            `;
+
+            const clearScr = document.getElementById('clearScreen');
+            clearScr.style.setProperty('display', 'flex', 'important');
+            clearScr.style.pointerEvents = 'auto';
+        }
+
+        // ノーマルエンド画面
+        function triggerNormalEnd() {
+            playSfx('unlock');
+            document.getElementById('clearTitle').innerText = "🚪 一人での生還（ノーマルエンド）";
+            document.getElementById('clearTitle').className = "text-gray-400 text-xl font-bold tracking-widest";
+            document.getElementById('clearMessage').innerText = "かんたは一人、恐怖の旧校舎から無事に生還を果たした。\n差し込む朝日を浴びながらも、かんたの心に拓海たちの笑顔がよぎる。置いてきてしまった彼らはどうなったのだろうか……。\n\n（ノーマルエンド。次は仲間を救う真のエンディングに挑戦してみよう！）";
+            
+            const btnContainer = document.getElementById('clearBtnContainer');
+            btnContainer.innerHTML = `
+                <button onclick="exitToTitle()" class="w-full bg-neutral-800 hover:bg-neutral-700 text-gray-200 py-3 px-4 rounded-xl text-xs font-bold border border-neutral-600 active:scale-95">
+                    タイトルに戻る 🔄
+                </button>
+            `;
+        }
+
+        // ステージ2ストーリーデモ開始
+        function proceedToStage2Story() {
+            currentStage = 2;
+            activeStoryList = storyLinesS2;
+            
+            document.getElementById('clearScreen').style.setProperty('display', 'none', 'important');
+            document.getElementById('clearScreen').style.pointerEvents = 'none';
+            
+            showScreen('storyScreen');
+            storyStep = 0;
+            displayStoryText();
+        }
+
+        // ステージ2クリア＝真の全員救出ハッピーエンド
+        function triggerGameClear() {
+            isGameActive = false;
+            stopChaseMusic();
+            if (gameLoopId) cancelAnimationFrame(gameLoopId);
+            playSfx('unlock');
+
+            document.getElementById('clearTitle').innerText = "🏆 完全生還（真のハッピーエンド）！";
+            document.getElementById('clearTitle').className = "text-emerald-400 text-xl font-extrabold tracking-widest animate-bounce";
+            document.getElementById('clearMessage').innerText = "おめでとうございます！！\nかんたは地下実験室の腐食した鉄格子ハッチを溶解液で突破し、たくみ、ゆうか、けんいちの3名全員を救い出すことに成功しました！\n4人は固く手を取り合い、真に旧校舎の呪いから生還を遂げました。かんたの勇気と知恵に最大の賞賛を！";
+            
+            const btnContainer = document.getElementById('clearBtnContainer');
+            btnContainer.innerHTML = `
+                <button onclick="exitToTitle()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-6 rounded-full shadow-lg transition active:scale-95 text-xs">
+                    もう一度遊ぶ 🌟
+                </button>
+            `;
+
+            const clearScr = document.getElementById('clearScreen');
+            clearScr.style.setProperty('display', 'flex', 'important');
+            clearScr.style.pointerEvents = 'auto';
+        }
+
+        function exitToTitle() {
+            isGameActive = false;
+            currentStage = 1;
+            showScreen('startScreen');
+            
+            document.getElementById('clearScreen').style.setProperty('display', 'none', 'important');
+            document.getElementById('clearScreen').style.pointerEvents = 'none';
+            document.getElementById('dialModal').style.setProperty('display', 'none', 'important');
+            document.getElementById('dialModal').style.pointerEvents = 'none';
+            document.getElementById('messageBox').classList.add('hidden');
+
+            stopChaseMusic();
+            if (bgmIntervalId) {
+                clearInterval(bgmIntervalId);
+                bgmIntervalId = null;
+            }
+            if (gameLoopId) {
+                cancelAnimationFrame(gameLoopId);
+                gameLoopId = null;
+            }
+            isChasing = false;
+        }
+
+        // 定期アップデート & 描画スレッド
+        function update() {
+            try {
+                updatePlayerPhysics();
+                checkMonsterLogic();
+                draw();
+                if (isGameActive) {
+                    gameLoopId = requestAnimationFrame(update);
+                }
+            } catch (err) {
+                console.warn("Render loop warning: ", err);
+                if (isGameActive) {
+                    gameLoopId = requestAnimationFrame(update);
+                }
+            }
+        }
+
+        function draw() {
+            try {
+                if (!ctx || !canvas) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                ctx.save();
+                const camX = canvas.width / 2 - player.x;
+                const camY = canvas.height / 2 - player.y;
+                ctx.translate(camX, camY);
+
+                // 1. マップ構築タイルの描画
+                for (let r = 0; r < GRID_H; r++) {
+                    for (let c = 0; c < GRID_W; c++) {
+                        const tileType = map[r] ? map[r][c] : 1;
+                        const tx = c * TILE_SIZE;
+                        const ty = r * TILE_SIZE;
+
+                        // 床
+                        ctx.fillStyle = (currentStage === 1) ? '#0f0f14' : '#080c14';
+                        ctx.fillRect(tx, ty, TILE_SIZE, TILE_SIZE);
+                        ctx.strokeStyle = '#15151e';
+                        ctx.strokeRect(tx, ty, TILE_SIZE, TILE_SIZE);
+
+                        if (tileType === 1) {
+                            // 壁
+                            ctx.fillStyle = (currentStage === 1) ? '#22222e' : '#1e293b'; 
+                            ctx.fillRect(tx, ty, TILE_SIZE, TILE_SIZE);
+                            ctx.strokeStyle = (currentStage === 1) ? '#323249' : '#334155';
+                            ctx.strokeRect(tx, ty, TILE_SIZE, TILE_SIZE);
+                            ctx.fillStyle = '#14141e';
+                            ctx.fillRect(tx + 4, ty + 6, TILE_SIZE - 8, 4);
+                            ctx.fillRect(tx + 8, ty + 18, TILE_SIZE - 16, 4);
+                        }
+                        else if (tileType === 2) {
+                            // 施錠された鉄扉
+                            ctx.fillStyle = (currentStage === 1) ? '#451a03' : '#1e293b';
+                            ctx.fillRect(tx, ty, TILE_SIZE, TILE_SIZE);
+                            ctx.fillStyle = '#fbbf24';
+                            ctx.beginPath();
+                            ctx.arc(tx + TILE_SIZE/2, ty + TILE_SIZE/2, 3, 0, Math.PI*2);
+                            ctx.fill();
+                        }
+                        else if (tileType === 3) {
+                            // 開かれたドア
+                            ctx.fillStyle = (currentStage === 1) ? '#78350f' : '#475569';
+                            ctx.fillRect(tx + 4, ty, TILE_SIZE - 8, TILE_SIZE);
+                        }
+                        else if (tileType === 4) {
+                            // 緑のロッカー
+                            ctx.fillStyle = '#15803d'; 
+                            ctx.fillRect(tx + 4, ty + 2, TILE_SIZE - 8, TILE_SIZE - 4);
+                            ctx.strokeStyle = '#166534';
+                            ctx.strokeRect(tx + 4, ty + 2, TILE_SIZE - 8, TILE_SIZE - 4);
+                        }
+                        else if (tileType === 5) {
+                            // 本棚/実験台
+                            ctx.fillStyle = (currentStage === 1) ? '#78350f' : '#334155';
+                            ctx.fillRect(tx, ty, TILE_SIZE, TILE_SIZE);
+                            ctx.fillStyle = '#ef4444'; ctx.fillRect(tx + 3, ty + 5, 5, TILE_SIZE - 10);
+                            ctx.fillStyle = '#3b82f6'; ctx.fillRect(tx + 11, ty + 5, 5, TILE_SIZE - 10);
+                            ctx.fillStyle = '#f59e0b'; ctx.fillRect(tx + 19, ty + 5, 5, TILE_SIZE - 10);
+                        }
+                        else if (tileType === 6) {
+                            // 木製机/スチール作業机
+                            ctx.fillStyle = (currentStage === 1) ? '#92400e' : '#475569';
+                            ctx.fillRect(tx + 3, ty + 5, TILE_SIZE - 6, TILE_SIZE - 10);
+                        }
+                        else if (tileType === 7) {
+                            // 電子金庫
+                            ctx.fillStyle = '#374151';
+                            ctx.fillRect(tx + 2, ty + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                            ctx.fillStyle = unlockedDialLock ? '#10b981' : '#f87171';
+                            ctx.beginPath();
+                            ctx.arc(tx + TILE_SIZE/2, ty + TILE_SIZE/2, 4, 0, Math.PI*2);
+                            ctx.fill();
+                        }
+                        else if (tileType === 8) {
+                            // 床板/化学配合調合台
+                            ctx.fillStyle = (currentStage === 1) ? '#1c1917' : '#374151';
+                            ctx.fillRect(tx, ty, TILE_SIZE, TILE_SIZE);
+                            ctx.strokeStyle = '#ef4444';
+                            ctx.strokeRect(tx + 3, ty + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+                        }
+                        else if (tileType === 9) {
+                            // 脱出口バリケード/地下ハッチ鉄格子
+                            ctx.fillStyle = (currentStage === 1) ? '#451a03' : '#1e293b';
+                            ctx.fillRect(tx, ty, TILE_SIZE, TILE_SIZE);
+                            if (!brokeExitBoards) {
+                                ctx.strokeStyle = '#ea580c';
+                                ctx.lineWidth = 3;
+                                ctx.beginPath();
+                                ctx.moveTo(tx, ty); ctx.lineTo(tx + TILE_SIZE, ty + TILE_SIZE);
+                                                        ctx.moveTo(tx + TILE_SIZE, ty); ctx.lineTo(tx, ty + TILE_SIZE);
+                                ctx.stroke();
+                            }
+                        }
+                        else if (tileType === 10) {
+                            // 理科室/薬品室の薬棚(青の試薬)
+                            ctx.fillStyle = '#334155';
+                            ctx.fillRect(tx + 2, ty + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                            ctx.strokeStyle = '#64748b';
+                            ctx.strokeRect(tx + 2, ty + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                            
+                            ctx.fillStyle = 'rgba(186, 230, 253, 0.4)';
+                            ctx.fillRect(tx + 6, ty + 6, TILE_SIZE - 12, TILE_SIZE - 12);
+                        }
+                        else if (tileType === 11) {
+                            // 新タイル：左下の実験デスク(赤の試薬)
+                            ctx.fillStyle = '#1e1b4b'; 
+                            ctx.fillRect(tx + 2, ty + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                            ctx.strokeStyle = '#ef4444';
+                            ctx.strokeRect(tx + 2, ty + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                            
+                            ctx.fillStyle = 'rgba(251, 113, 133, 0.4)'; 
+                            ctx.fillRect(tx + 6, ty + 6, TILE_SIZE - 12, TILE_SIZE - 12);
+                        }
+
+                        // ✨アニメーション付きインジケータ
+                        const showSparkle = (tileType === 5 && !unlockedDialLock) || 
+                                             (tileType === 7 && !unlockedDialLock) ||
+                                             (tileType === 10 && unlockedDialLock && !player.inv.includes('bottle_a')) || 
+                                             (tileType === 11 && unlockedDialLock && !player.inv.includes('bottle_b')) || 
+                                             (tileType === 8 && !looseBoardInspected && player.inv.includes('bottle_a') && player.inv.includes('bottle_b')) ||
+                                             (tileType === 9 && !brokeExitBoards && player.inv.includes('crowbar'));
+                        
+                        if (showSparkle) {
+                            sparkleTime += 0.04;
+                            const sparkleY = ty + 6 + Math.sin(sparkleTime) * 3;
+                            ctx.fillStyle = '#fef08a';
+                            ctx.font = '12px sans-serif';
+                            ctx.textAlign = 'center';
+                            ctx.fillText('✨', tx + TILE_SIZE/2, sparkleY);
+                        }
+                    }
+                }
+
+                // 2. プレイヤーの描画
+                if (!player.isHiding) {
+                    ctx.fillStyle = '#3b82f6';
+                    ctx.beginPath();
+                    ctx.arc(player.x, player.y, 9, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#fbcfe8';
+                    ctx.beginPath();
+                    let headOffset = { x: 0, y: 0 };
+                    if (player.dir === 'up') headOffset.y = -5;
+                    if (player.dir === 'down') headOffset.y = 5;
+                    if (player.dir === 'left') headOffset.x = -5;
+                    if (player.dir === 'right') headOffset.x = 5;
+                    ctx.arc(player.x + headOffset.x, player.y + headOffset.y, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 3. 怪物の描画
+                if (monster.isActive) {
+                    ctx.fillStyle = (currentStage === 1) ? '#1e1b4b' : '#020617';
+                    ctx.beginPath();
+                    ctx.arc(monster.x, monster.y, 12, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = (currentStage === 1) ? '#4f46e5' : '#312e81'; 
+                    ctx.beginPath();
+                    ctx.arc(monster.x, monster.y - 3, 9, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(monster.x - 3, monster.y - 5, 3, 0, Math.PI * 2);
+                    ctx.arc(monster.x + 3, monster.y - 5, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.arc(monster.x - 3, monster.y - 5, 1, 0, Math.PI * 2);
+                    ctx.arc(monster.x + 3, monster.y - 5, 1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+
+                // 4. 懐中電灯マスク
+                if (!player.isHiding) {
+                    const mask = ctx.createRadialGradient(
+                        canvas.width / 2, canvas.height / 2, 40, 
+                        canvas.width / 2, canvas.height / 2, 180  
+                    );
+                    mask.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                    mask.addColorStop(0.6, 'rgba(0, 0, 0, 0.3)');
+                    const darknessMax = (currentStage === 1) ? 0.75 : 0.85;
+                    mask.addColorStop(1, `rgba(0, 0, 0, ${darknessMax})`); 
+
+                    ctx.fillStyle = mask;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                } else {
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.75)'; 
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.clearRect(canvas.width / 2 - 25, 50, 50, canvas.height - 100);
+                    ctx.strokeStyle = '#374151';
+                    ctx.strokeRect(canvas.width / 2 - 25, 50, 50, canvas.height - 100);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+    </script>
+</body>
+</html>
